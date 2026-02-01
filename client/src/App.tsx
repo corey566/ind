@@ -10,7 +10,7 @@ import { useMetaPixel } from "@/hooks/use-tracking";
 import { useConfig } from "@/hooks/use-config";
 
 function Router() {
-  const { config } = useConfig();
+  const config = useConfig();
   useMetaPixel(config?.facebookPixelId || "");
   return (
     <Switch>

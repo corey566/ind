@@ -7,7 +7,11 @@ interface AppConfig {
   androidQr?: string;
   iosQr?: string;
   facebookPixelId?: string;
-  adjust?: string;
+  facebookAccessToken?: string;
+  adjust?: {
+    appToken: string;
+    environment: string;
+  };
 }
 
 const ConfigContext = createContext<AppConfig | undefined>(undefined);
@@ -61,7 +65,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
         }
 
         // Initialize Adjust once
-        if (data.adjust && data.adjust !== "-" && !isAdjustInitialized) {
+        if (data.adjust && data.adjust.appToken !== "-" && !isAdjustInitialized) {
           isAdjustInitialized = true;
           const script = document.createElement('script');
           script.src = 'https://cdn.adjust.com/js/sdk/adjust-latest.min.js';
@@ -69,8 +73,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
           script.onload = () => {
             if (window.Adjust) {
               window.Adjust.init({
-                appToken: data.adjust,
-                environment: 'production',
+                appToken: data.adjust?.appToken,
+                environment: data.adjust?.environment || 'production',
               });
             }
           };
