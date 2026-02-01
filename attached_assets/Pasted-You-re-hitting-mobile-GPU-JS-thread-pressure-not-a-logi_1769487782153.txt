@@ -1,0 +1,141 @@
+You’re hitting mobile GPU + JS thread pressure, not a logic bug. On Android this pattern (blur + filters + AnimatePresence + drag + large images) will lag, especially mid-range devices.
+
+Below are specific, deterministic fixes. Apply them in order — you’ll get a visible improvement.
+
+1. filter: blur() is the biggest offender (Android killer)
+
+CSS filter animations are very expensive on Android.
+
+❌ Current (heavy)
+filter: `brightness(0.5) blur(${Math.max(0, 2 - Math.abs(dragX) / 100)}px)`
+
+✅ Fix (remove blur completely on mobile)
+
+Use opacity + scale only. Keep blur for desktop if you want.
+
+const isMobile =
+  typeof window !== "undefined" &&
+  window.matchMedia("(max-width: 768px)").matches;
+
+right: {
+  scale: 0.85,
+  x: 120,
+  zIndex: 20,
+  opacity: 0.5,
+  filter: isMobile ? "none" : "brightness(0.6) blur(2px)",
+},
+left: {
+  scale: 0.85,
+  x: -120,
+  zIndex: 20,
+  opacity: 0.5,
+  filter: isMobile ? "none" : "brightness(0.6) blur(2px)",
+},
+
+
+👉 This alone usually removes 60–70% of the lag
+
+2. AnimatePresence is unnecessary here
+
+You’re already controlling visibility manually. AnimatePresence causes extra mount/unmount work.
+
+❌ Current
+<AnimatePresence mode="popLayout">
+
+✅ Fix
+
+Remove it completely.
+
+{/* REMOVE AnimatePresence */}
+{items.map((item, i) => { ... })}
+
+
+And remove:
+
+exit="hidden"
+
+3. Drag updates state every frame (JS thread spam)
+
+This line causes re-renders every drag frame:
+
+onDrag={(_, info) => setDragX(info.offset.x)}
+
+✅ Fix: use useMotionValue instead of React state
+import { useMotionValue } from "framer-motion";
+
+const dragX = useMotionValue(0);
+
+onDrag={(_, info) => dragX.set(info.offset.x)}
+onDragEnd={(_, info) => {
+  dragX.set(0);
+  const threshold = 50;
+  if (info.offset.x < -threshold) handleNext();
+  else if (info.offset.x > threshold) handlePrev();
+}}
+
+
+And in variants:
+
+front: {
+  scale: 1,
+  x: dragX,
+}
+
+
+👉 This removes constant React re-renders during drag
+
+4. Images are too heavy for mobile
+
+You’re animating large .webp images inside transforms.
+
+✅ Fix
+
+Add hardware acceleration + decoding hints:
+
+<img
+  src={item.img}
+  alt={item.name}
+  loading="lazy"
+  decoding="async"
+  className="w-full h-full object-cover will-change-transform"
+/>
+
+
+Also add on the card:
+
+className="absolute w-full will-change-transform transform-gpu"
+
+5. Reduce animation duration on mobile
+
+Long easing curves feel laggy on low-FPS devices.
+
+❌ Current
+transition={{ duration: 0.8, ease: "easeInOut" }}
+
+✅ Fix
+transition={{
+  duration: isMobile ? 0.45 : 0.8,
+  ease: "easeOut",
+}}
+
+6. Disable autoplay on mobile (important)
+
+Your interval runs while dragging → frame drops.
+
+✅ Fix
+useEffect(() => {
+  if (!isAutoPlaying || isMobile) return;
+  ...
+}, [items.length, isAutoPlaying]);
+
+Final Result
+
+After these changes:
+
+No frame drops on Android Chrome
+
+Drag stays smooth
+
+GPU load drops significantly
+
+Desktop visuals stay premium

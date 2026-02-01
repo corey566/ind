@@ -1,0 +1,360 @@
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import dashboardImg from "assets/photo_18_2026-01-13_13-05-01_1768293020864.webp";
+import sabaImg from "assets/saba.webp";
+import btiImg from "assets/bti.webp";
+import betby from "assets/betby.webp";
+import lucky from "assets/luckys.webp";
+import btiAltImg from "assets/wicjets.webp";
+import wpl from "assets/promo/wpl.webp";
+import t20 from "assets/promo/t20.webp";
+import ipl from "assets/promo/ipl2026.webp";
+import ranji from "assets/promo/ranji.webp";
+
+function CardStack({ items }: { items: any[] }) {
+  const [index, setIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!isAutoPlaying) return;
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % items.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [items.length, isAutoPlaying]);
+
+  const handleNext = () => {
+    setIsAutoPlaying(false);
+    setIndex((prev) => (prev + 1) % items.length);
+  };
+
+  const handlePrev = () => {
+    setIsAutoPlaying(false);
+    setIndex((prev) => (prev - 1 + items.length) % items.length);
+  };
+
+  const [dragX, setDragX] = useState(0);
+
+  return (
+    <div className="relative w-full max-w-4xl h-full flex items-center justify-center">
+      <motion.div
+        className="relative w-full max-w-[240px] h-[500px] mx-auto flex items-center justify-center group/stack touch-pan-y"
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={1}
+        onDrag={(_, info) => setDragX(info.offset.x)}
+        onDragEnd={(_, info) => {
+          setDragX(0);
+          const threshold = 50;
+          if (info.offset.x < -threshold) handleNext();
+          else if (info.offset.x > threshold) handlePrev();
+        }}
+      >
+        {/* Navigation Buttons */}
+        <button
+          onClick={handlePrev}
+          className="absolute left-[-40px] z-[70] p-2 rounded-full bg-white/5 border border-white/10 text-white opacity-0 group-hover/stack:opacity-100 transition-opacity hover:bg-white/10"
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <button
+          onClick={handleNext}
+          className="absolute right-[-40px] z-[70] p-2 rounded-full bg-white/5 border border-white/10 text-white opacity-0 group-hover/stack:opacity-100 transition-opacity hover:bg-white/10"
+        >
+          <ChevronRight size={20} />
+        </button>
+
+        <AnimatePresence mode="popLayout">
+          {items.map((item, i) => {
+            const isFront = i === index;
+            const isNext = i === (index + 1) % items.length;
+            const isPrev = i === (index - 1 + items.length) % items.length;
+
+            if (!isFront && !isNext && !isPrev) return null;
+
+            let position = "hidden";
+            if (isFront) position = "front";
+            else if (isNext) position = "right";
+            else if (isPrev) position = "left";
+
+            const variants = {
+              front: {
+                scale: 1,
+                x: dragX,
+                zIndex: 30,
+                opacity: 1,
+                filter: "brightness(1) blur(0px)",
+              },
+              right: {
+                scale: 0.8,
+                x: 120 + dragX * 0.5,
+                zIndex: 20,
+                opacity: 0.6,
+                filter: `brightness(0.5) blur(${Math.max(0, 2 - Math.abs(dragX) / 100)}px)`,
+              },
+              left: {
+                scale: 0.8,
+                x: -120 + dragX * 0.5,
+                zIndex: 20,
+                opacity: 0.6,
+                filter: `brightness(0.5) blur(${Math.max(0, 2 - Math.abs(dragX) / 100)}px)`,
+              },
+              hidden: {
+                scale: 0.5,
+                x: dragX,
+                zIndex: 10,
+                opacity: 0,
+                filter: "brightness(0) blur(10px)",
+              },
+            };
+
+            return (
+              <motion.div
+                key={item.name}
+                initial="hidden"
+                animate={position}
+                exit="hidden"
+                variants={variants}
+                transition={{ duration: 0.8, ease: "easeInOut" }}
+                className="absolute w-full flex flex-col items-center cursor-pointer pointer-events-auto z-[60]"
+                onClick={() => {
+                  if (!isFront) {
+                    setIsAutoPlaying(false);
+                    setIndex(i);
+                  }
+                }}
+              >
+                <div className="w-full aspect-[725/1280] rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black">
+                  <img
+                    src={item.img}
+                    alt={item.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="mt-4 text-center w-full pb-4">
+                  <span className="text-lg md:text-xl font-black text-white uppercase tracking-[0.2em] drop-shadow-lg block">
+                    {item.name}
+                  </span>
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </motion.div>
+    </div>
+  );
+}
+
+export default function Hero() {
+  return (
+    <div className="relative pt-20 flex flex-col items-center  min-h-screen cursor-pointer select-none ">
+      {/* Dynamic background with glowing elements like reference */}
+      <div className="absolute inset-0 overflow-hidden -z-10">
+        <div className="absolute inset-0 " />
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] animate-pulse" />
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-orange-600/10 rounded-full blur-[100px] animate-pulse-slow" />
+      </div>
+
+      <div className="container relative mx-auto px-4 flex flex-col items-center z-10 max-w-6xl py-4 space-y-6">
+        {/* Promotional Headers */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center space-y-2 mb-4"
+        >
+          <div className="flex flex-col items-center">
+            <h1 className="text-4xl md:text-7xl font-black uppercase italic tracking-tighter leading-none text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 via-yellow-500 to-orange-600 drop-shadow-[0_2px_10px_rgba(250,204,21,0.5)]">
+              100% SPORTS WELCOME BONUS
+            </h1>
+            <h1 className="text-4xl md:text-7xl font-black uppercase italic tracking-tighter leading-none text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 via-yellow-500 to-orange-600 drop-shadow-[0_2px_10px_rgba(250,204,21,0.5)] mt-1"></h1>
+            <p className="text-lg md:text-2xl text-white font-black uppercase tracking-widest mt-4 drop-shadow-md">
+              100% SLOTS & CRASH GAMES WELCOME BONUS • INSTANT BONUS
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Dashboard Mockup - Refined with Phone Frame and Floating Widgets */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8 }}
+          className="relative w-full max-w-4xl pt-4 flex justify-center"
+        >
+          <div className="relative group w-[95%] md:w-full max-w-[800px]">
+            {/* Phone Frame around Landscape Dashboard */}
+            <div className="relative rounded-[2 rem] md:rounded-[2 rem] border-[2px] md:border-[6px] border-[#1a1a1a] bg-black overflow-hidden shadow-[0_0_80px_rgba(250,108,24,0.3)] aspect-[1280/656] transition-all duration-700 hover:rotate-1">
+              <img
+                src={dashboardImg}
+                alt="IND NO1 Dashboard"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+            </div>
+
+            {/* Floating Widgets - Mirroring Reference style */}
+            <motion.div
+              animate={{ y: [0, -15, 0] }}
+              transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+              className="absolute -right-2 -top-6 md:-right-8 md:-top-3 z-20"
+            >
+              <div className="bg-gradient-to-br from-orange-500 to-red-600 p-3 md:p-6 rounded-xl md:rounded-3xl shadow-2xl border border-white/20">
+                <span className="block text-xl md:text-4xl font-black text-white drop-shadow-md leading-none text-center">
+                  50%
+                </span>
+                <span className="text-[8px] md:text-xs font-black text-white/90 uppercase tracking-tighter text-center block">
+                  CASHBACK
+                </span>
+              </div>
+            </motion.div>
+
+            <motion.div
+              animate={{ y: [0, 15, 0] }}
+              transition={{
+                repeat: Infinity,
+                duration: 4,
+                ease: "easeInOut",
+                delay: 0.5,
+              }}
+              className="absolute -left-2 bottom-2 md:-left-12 md:bottom-12 z-20"
+            ></motion.div>
+          </div>
+        </motion.div>
+
+        {/* Promo Bar Below Image */}
+        <div className="w-full max-w-4xl bg-gradient-to-r from-red-600/20 via-orange-500/20 to-red-600/20 backdrop-blur-md border-y border-white/10 py-3 px-4 rounded-xl">
+          <div className="flex flex-wrap justify-center items-center gap-4 md:gap-8 text-center">
+            <div className="flex flex-col">
+              <span className="text-primary font-black text-sm md:text-base uppercase tracking-tighter">
+                100% RISK-FREE
+              </span>
+              <span className="text-white font-bold text-[10px] md:text-xs uppercase tracking-widest">
+                FIRST BET ON AVIATOR
+              </span>
+            </div>
+            <div className="w-px h-8 bg-white/10 hidden md:block" />
+            <div className="flex flex-col">
+              <span className="text-primary font-black text-sm md:text-base uppercase tracking-tighter">
+                100% RISK-FREE
+              </span>
+              <span className="text-white font-bold text-[10px] md:text-xs uppercase tracking-widest">
+                FIRST BET ON CRICKET
+              </span>
+            </div>
+            <div className="w-px h-8 bg-white/10 hidden md:block" />
+            <div className="flex flex-col">
+              <span className="text-yellow-400 font-black text-sm md:text-base uppercase tracking-tighter">
+                Refer a Friend
+              </span>
+              <span className="text-white font-bold text-[10px] md:text-xs uppercase tracking-widest">
+                Get an 8% High Deposit Bonus!
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Sports & iGaming Partners Section */}
+        <div className="w-full max-w-5xl space-y-8 pt-12 md:pt-4 px-4 md:px-6 overflow-hidden">
+          {/* Advertising Content - Animated Blocks */}
+          <div className="w-full max-w-4xl mx-auto mb-6 md:mb-8 px-2 md:px-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+              {[
+                {
+                  title: "WPL 2026",
+                  desc: "Women's Cricket",
+                  img: wpl,
+                  color: "from-pink-500/20 to-purple-600/10",
+                  borderColor: "border-pink-500/20",
+                },
+                {
+                  title: "T20 Match",
+                  desc: "Live Action",
+                  img: t20,
+                  color: "from-blue-500/20 to-cyan-600/10",
+                  borderColor: "border-blue-500/20",
+                },
+                {
+                  title: "IPL 2026",
+                  desc: "Live Betting",
+                  img: ipl,
+                  color: "from-yellow-500/20 to-orange-600/10",
+                  borderColor: "border-yellow-500/20",
+                },
+                {
+                  title: "Ranji ",
+                  desc: "Instant win !!",
+                  img: ranji,
+                  color: "from-green-500/20 to-emerald-600/10",
+                  borderColor: "border-green-500/20",
+                },
+              ].map((item, idx) => (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                  whileHover={{ y: -4, scale: 1.02 }}
+                  className={`relative overflow-hidden rounded-xl md:rounded-2xl border ${item.borderColor} bg-gradient-to-br ${item.color} backdrop-blur-sm group cursor-pointer shadow-lg`}
+                >
+                  <div className="relative h-20 md:h-28 overflow-hidden">
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  </div>
+                  <div className="p-2 md:p-3 relative">
+                    <h3 className="text-white font-black uppercase italic tracking-tighter text-[10px] md:text-sm mb-0 group-hover:text-primary transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-white/60 text-[7px] md:text-[10px] font-bold uppercase tracking-wider leading-tight">
+                      {item.desc}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              className="mt-3 md:mt-4 text-center"
+            >
+              <p className="text-primary text-[10px] md:text-base uppercase tracking-[0.1em] font-black drop-shadow-sm">
+                Hot Cricket Season! Bet at IND NO1 for more exciting action and
+                rewards!
+              </p>
+            </motion.div>
+          </div>
+
+          <div className="flex flex-col items-center mb-8">
+            <div className="flex items-center gap-4 mb-2">
+              <div className="w-8 h-[2px] bg-gradient-to-r from-transparent to-yellow-500" />
+              <div className="rotate-45 w-1.5 h-1.5 bg-yellow-500" />
+              <h2 className="text-2xl md:text-3xl font-black text-[#f3d382] uppercase tracking-[0.2em]">
+                Sports
+              </h2>
+              <div className="rotate-45 w-1.5 h-1.5 bg-yellow-500" />
+              <div className="w-8 h-[2px] bg-gradient-to-l from-transparent to-yellow-500" />
+            </div>
+          </div>
+
+          <div className="relative h-[400px] md:h-[450px] w-full flex items-center justify-center perspective-1000 mt-12 md:mt-16 overflow-visible">
+            <CardStack
+              items={[
+                { img: sabaImg, name: "SABA Sports" },
+                { img: btiAltImg, name: "9 Wickets" },
+                { img: btiImg, name: "BTI Sports" },
+                { img: betby, name: "BetBy" },
+                { img: lucky, name: "Lucky Sports" },
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* Campaign Banners */}
+      </div>
+    </div>
+  );
+}
